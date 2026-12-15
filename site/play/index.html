@@ -184,12 +184,22 @@
 #go-online,#host-box{display:none!important}.choices{grid-template-columns:1fr}.credit{font-size:11px}.credit a{color:#dfe99b}</style>
 
 
-</head>
+<style>
+#wg-touch{position:absolute;inset:0;z-index:1;pointer-events:none;display:none;color:white}
+#wg-touch.active{display:block}
+#wg-touch button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #ffffff99;background:#14251d55;color:white;border-radius:50%;width:clamp(36px,8vw,68px);aspect-ratio:1;font:600 clamp(10px,1.6vw,14px) system-ui}
+#wg-touch button:active,#wg-touch button.held{background:#ffffff66}
+#wg-pad{position:absolute;left:3%;bottom:4%;width:clamp(100px,22vw,180px);aspect-ratio:1;border:2px solid #ffffff99;border-radius:50%;background:#14251d44;pointer-events:auto;touch-action:none}
+#wg-knob{position:absolute;left:50%;top:50%;width:42%;aspect-ratio:1;border-radius:50%;background:#ffffff77;transform:translate(-50%,-50%);pointer-events:none}
+#wg-actions{position:absolute;right:3%;bottom:4%;display:grid;grid-template-columns:repeat(2,auto);gap:8px}
+#wg-loft{position:absolute;left:4%;top:37%}#wg-pause{position:absolute;left:3%;top:3%}
+#wg-toggle{margin:4px;padding:8px 14px;border-radius:8px}
+</style></head>
 <body>
 <main>
   <div id="stage">
     <canvas id="canvas" width="1024" height="768" tabindex="0"></canvas>
-    <div id="netstatus" class="hidden"></div>
+    <div id="wg-touch" aria-label="Experimental touch controls"><button id="wg-pause" data-key="Escape" aria-label="Pause">Ⅱ</button><button id="wg-loft" data-key="ShiftLeft">↗ Loft</button><div id="wg-pad" aria-label="Direction joystick"><span id="wg-knob"></span></div><div id="wg-actions"><button data-key="KeyW">Back</button><button data-key="KeyD">Shot 2 / Run</button><button data-key="KeyA">Cancel / A</button><button data-key="KeyS">Shot / OK</button><button data-key="AltLeft">Alt</button></div></div><div id="netstatus" class="hidden"></div>
     <button id="fs" title="Fullscreen (Alt+Enter)" aria-label="Toggle fullscreen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path id="fs-icon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
@@ -357,7 +367,7 @@
     <div class="row"><span class="label">Pause</span><div class="keys"><kbd>Esc</kbd></div></div>
     <div class="row"><span class="label">Fullscreen</span><div class="keys"><kbd>Alt</kbd>+<kbd>Enter</kbd></div></div>
   </aside>
-  <p class="credit"><a href="/">← Back to WarriorGuy Gaming</a> · <a href="https://github.com/Dhaiwat10/cricket07-browser" target="_blank" rel="noopener noreferrer">Original port & credits</a></p>
+  <button id="wg-toggle" type="button" aria-pressed="false">Experimental touch controls</button><p class="credit"><a href="/">← Back to WarriorGuy Gaming</a> · <a href="https://github.com/Dhaiwat10/cricket07-browser" target="_blank" rel="noopener noreferrer">Original port & credits</a></p>
   <button id="kbd-show" type="button" aria-label="Show keyboard controls" title="Show keyboard controls">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="2.5" y="6" width="19" height="12" rx="2"/>
@@ -371,5 +381,7 @@
 <script src="saves.js"></script>
 <script src="c07.js"></script>
 
-</body>
+<script>
+(()=>{const root=document.getElementById('wg-touch'),pad=document.getElementById('wg-pad'),knob=document.getElementById('wg-knob'),canvas=document.getElementById('canvas'),toggle=document.getElementById('wg-toggle');const held=new Map();const keys={KeyS:['s',83],KeyD:['d',68],KeyA:['a',65],KeyW:['w',87],ShiftLeft:['Shift',16],AltLeft:['Alt',18],Escape:['Escape',27],ArrowLeft:['ArrowLeft',37],ArrowRight:['ArrowRight',39],ArrowUp:['ArrowUp',38],ArrowDown:['ArrowDown',40]};function emit(code,down){const [key,n]=keys[code];const e=new KeyboardEvent(down?'keydown':'keyup',{key,code,bubbles:true,cancelable:true,shiftKey:held.has('ShiftLeft'),altKey:held.has('AltLeft')});try{Object.defineProperties(e,{keyCode:{get:()=>n},which:{get:()=>n}})}catch{}canvas.dispatchEvent(e)}function press(code,id){let s=held.get(code);if(!s){s=new Set();held.set(code,s);s.add(id);emit(code,true)}else s.add(id)}function release(code,id){const s=held.get(code);if(!s)return;s.delete(id);if(!s.size){held.delete(code);emit(code,false)}}function clear(){for(const [code] of held){held.delete(code);emit(code,false)}root.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));knob.style.transform='translate(-50%,-50%)';pid=null;dirs=[]}root.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});press(b.dataset.key,e.pointerId);b.classList.add('held')});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>{release(b.dataset.key,e.pointerId);if(!held.has(b.dataset.key))b.classList.remove('held')})});let pid=null,dirs=[];function move(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),m=Math.max(1,Math.hypot(x,y));knob.style.transform='translate(-50%,-50%) translate('+x/m*r.width*.27+'px,'+y/m*r.height*.27+'px)';const next=[];if(x>.25)next.push('ArrowRight');if(x<-.25)next.push('ArrowLeft');if(y>.25)next.push('ArrowDown');if(y<-.25)next.push('ArrowUp');dirs.filter(k=>!next.includes(k)).forEach(k=>release(k,pid));next.filter(k=>!dirs.includes(k)).forEach(k=>press(k,pid));dirs=next}pad.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);canvas.focus({preventScroll:true});move(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId!==pid)return;dirs.forEach(k=>release(k,pid));dirs=[];pid=null;knob.style.transform='translate(-50%,-50%)'});toggle.addEventListener('click',()=>{const on=root.classList.toggle('active');toggle.setAttribute('aria-pressed',String(on));if(!on)clear()});window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});})();
+</script></body>
 </html>
